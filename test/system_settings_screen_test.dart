@@ -62,7 +62,8 @@ void main() {
 
     expect(find.byType(TextField), findsNWidgets(3));
     expect(find.byType(AdaptiveFormSection), findsNothing);
-    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(find.byType(ListTile), findsNWidgets(3));
+    expect(find.text('LED Control'), findsOneWidget);
   });
 
   testWidgets('Android: the time zone is a searchable bottom sheet', (
@@ -84,7 +85,8 @@ void main() {
     await _pumpSettings(tester);
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.byType(AdaptiveFormSection), findsNWidgets(2));
+    expect(find.byType(AdaptiveFormSection), findsNWidgets(3));
+    expect(find.text('LED Control'), findsOneWidget);
     final zone = find.widgetWithText(AdaptiveFormNavigationRow, 'Time zone');
     expect(find.descendant(of: zone, matching: find.text('UTC')), findsOne);
     // Reviewer mode or not, there is no session here to change it on.

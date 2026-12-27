@@ -6,13 +6,18 @@ import 'package:luci_mobile/state/app_state_provider.dart';
 import 'package:luci_mobile/utils/uci_values.dart';
 import 'package:luci_mobile/design/luci_design_system.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
+import 'package:luci_mobile/models/custom_luci_page.dart';
 import 'package:luci_mobile/models/router_capabilities.dart';
 import 'package:luci_mobile/models/uci_change.dart';
+import 'package:luci_mobile/screens/luci_web_view_screen.dart';
+import 'package:luci_mobile/state/custom_luci_pages_provider.dart';
 import 'package:luci_mobile/state/feature_providers.dart';
 import 'package:luci_mobile/state/system_settings_notifier.dart';
+import 'package:luci_mobile/widgets/custom_luci_page_helpers.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/widgets/luci_apply_progress.dart';
 import 'package:luci_mobile/widgets/luci_feature_gate.dart';
+import 'package:luci_mobile/widgets/luci_hub_tile.dart';
 import 'package:luci_mobile/widgets/luci_loading_states.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 
@@ -141,6 +146,9 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
               message: gate.explain(context) ?? l10n.noData,
             );
           }
+          final systemPages = ref.watch(
+            customLuciPagesByCategoryProvider(CustomLuciCategory.system),
+          );
           _seed(settings);
           return _Form(
             settings: settings,
@@ -161,6 +169,7 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
             onChangePassword: _busy || (session?.reviewerMode ?? false)
                 ? null
                 : _changePassword,
+            systemPages: systemPages,
           );
         },
       ),
@@ -183,6 +192,7 @@ class _Form extends StatelessWidget {
     required this.valid,
     required this.onSave,
     required this.onChangePassword,
+    required this.systemPages,
   });
 
   final SystemSettings settings;
@@ -198,6 +208,7 @@ class _Form extends StatelessWidget {
   final bool valid;
   final VoidCallback onSave;
   final VoidCallback? onChangePassword;
+  final List<CustomLuciPage> systemPages;
 
   bool get _canPickZone => editable && settings.timezones.isNotEmpty;
 
@@ -284,6 +295,24 @@ class _Form extends StatelessWidget {
             onPressed: editable && dirty && valid ? onSave : null,
             label: l10n.save,
           ),
+          if (systemPages.isNotEmpty) ...[
+            const SizedBox(height: LuciSpacing.lg),
+            AdaptiveFormSection(
+              header: l10n.systemWebTools,
+              children: [
+                for (final page in systemPages)
+                  AdaptiveFormNavigationRow(
+                    label: page.title,
+                    value: page.path,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LuciWebViewScreen(page: page),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       );
     }
@@ -376,6 +405,29 @@ class _Form extends StatelessWidget {
           onPressed: editable && dirty && valid ? onSave : null,
           label: l10n.save,
         ),
+        if (systemPages.isNotEmpty) ...[
+          const SizedBox(height: LuciSpacing.lg),
+          LuciSectionHeader(l10n.systemWebTools),
+          LuciHubSection(
+            tiles: [
+              for (final page in systemPages)
+                LuciHubTile(
+                  icon: iconForCustomLuciPage(page.iconKey),
+                  iconColor: tintForCustomLuciCategory(context, page.category),
+                  title: page.title,
+                  subtitle: page.subtitle.isNotEmpty
+                      ? page.subtitle
+                      : page.path,
+                  subtitleMaxLines: 1,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LuciWebViewScreen(page: page),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

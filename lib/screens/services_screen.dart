@@ -4,12 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luci_mobile/l10n/failure_text.dart';
 import 'package:luci_mobile/design/luci_design_system.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
+import 'package:luci_mobile/models/custom_luci_page.dart';
 import 'package:luci_mobile/models/router_capabilities.dart';
 import 'package:luci_mobile/models/service_status.dart';
+import 'package:luci_mobile/screens/luci_web_view_screen.dart';
 import 'package:luci_mobile/state/app_state_provider.dart';
+import 'package:luci_mobile/state/custom_luci_pages_provider.dart';
 import 'package:luci_mobile/state/feature_providers.dart';
+import 'package:luci_mobile/widgets/custom_luci_page_helpers.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/widgets/luci_feature_gate.dart';
+import 'package:luci_mobile/widgets/luci_hub_tile.dart';
 import 'package:luci_mobile/widgets/luci_loading_states.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 
@@ -114,6 +119,9 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
     final grouped = PlatformUiCapabilities.isIOS
         ? CupertinoColors.systemGroupedBackground.resolveFrom(context)
         : null;
+    final servicePages = ref.watch(
+      customLuciPagesByCategoryProvider(CustomLuciCategory.services),
+    );
     return Scaffold(
       backgroundColor: grouped,
       appBar: LuciAppBar(
@@ -121,37 +129,71 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
         showBack: true,
         backgroundColor: grouped?.withValues(alpha: 0.94),
       ),
-      body: AdaptiveRefreshIndicator(
-        onRefresh: () async => ref.invalidate(servicesProvider),
-        child: async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(LuciSpacing.md),
-            child: LuciCardSkeleton(contentLines: 5),
-          ),
-          error: (error, _) => LuciMessageState(
-            message: gate.explain(context) ?? apiErrorText(context, error),
-            action: l10n.retry,
-            onAction: () => ref.invalidate(servicesProvider),
-          ),
-          data: (services) => services.isEmpty
-              ? LuciMessageState(
-                  message: gate.explain(context) ?? l10n.noServices,
-                )
-              : PlatformUiCapabilities.isIOS
-              ? AdaptiveGroupedListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  // The hairlines start at the names, past the icons.
-                  separatorIndent: 52,
-                  itemCount: services.length,
-                  itemBuilder: (context, i) => row(services[i]),
-                )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: services.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) => row(services[i]),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (servicePages.isNotEmpty) ...[
+            LuciSectionHeader(l10n.luciServicePages),
+            LuciHubSection(
+              tiles: [
+                for (final page in servicePages)
+                  LuciHubTile(
+                    icon: iconForCustomLuciPage(page.iconKey),
+                    iconColor: tintForCustomLuciCategory(
+                      context,
+                      page.category,
+                    ),
+                    title: page.title,
+                    subtitle: page.subtitle.isNotEmpty
+                        ? page.subtitle
+                        : page.path,
+                    subtitleMaxLines: 1,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => LuciWebViewScreen(page: page),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ],
+          Expanded(
+            child: AdaptiveRefreshIndicator(
+              onRefresh: () async => ref.invalidate(servicesProvider),
+              child: async.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(LuciSpacing.md),
+                  child: LuciCardSkeleton(contentLines: 5),
                 ),
-        ),
+                error: (error, _) => LuciMessageState(
+                  message: gate.explain(context) ?? apiErrorText(context, error),
+                  action: l10n.retry,
+                  onAction: () => ref.invalidate(servicesProvider),
+                ),
+                data: (services) => services.isEmpty
+                    ? LuciMessageState(
+                        message: gate.explain(context) ?? l10n.noServices,
+                      )
+                    : PlatformUiCapabilities.isIOS
+                    ? AdaptiveGroupedListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        // The hairlines start at the names, past the icons.
+                        separatorIndent: 52,
+                        itemCount: services.length,
+                        itemBuilder: (context, i) => row(services[i]),
+                      )
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: services.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, i) => row(services[i]),
+                      ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

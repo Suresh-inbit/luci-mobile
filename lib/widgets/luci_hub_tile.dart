@@ -20,17 +20,25 @@ class LuciHubSection extends StatelessWidget {
         child: AdaptiveFormSection(separatorIndent: 72, children: tiles),
       );
     }
+    final telemetry = LuciTelemetryColors.of(context);
     return Card(
-      elevation: 2,
+      elevation: 0,
+      color: telemetry.cardSurface,
+      clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(
         horizontal: LuciSpacing.md,
         vertical: LuciSpacing.sm,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: LuciCardStyles.standardRadius,
+        borderRadius: LuciCardStyles.largeRadius,
+        side: BorderSide(color: telemetry.cardBorder),
       ),
       child: Column(
-        children: ListTile.divideTiles(context: context, tiles: tiles).toList(),
+        children: ListTile.divideTiles(
+          context: context,
+          color: telemetry.cardBorder,
+          tiles: tiles,
+        ).toList(),
       ),
     );
   }
@@ -89,7 +97,7 @@ class LuciHubTile extends StatelessWidget {
     Widget leadingIcon = Icon(
       icon,
       color: tint,
-      size: 24,
+      size: 22,
       semanticLabel: title,
     );
     if (showSpinner) {
@@ -98,7 +106,8 @@ class LuciHubTile extends StatelessWidget {
     final leading = Container(
       decoration: BoxDecoration(
         color: tint.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: tint.withValues(alpha: 0.18)),
       ),
       padding: const EdgeInsets.all(10),
       child: leadingIcon,
@@ -121,6 +130,17 @@ class LuciHubTile extends StatelessWidget {
         ),
       );
     }
+    final effectiveTrailing =
+        trailing ??
+        ((enabled && onTap != null && !destructive)
+            ? Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.7,
+                ),
+                size: 20,
+              )
+            : null);
     return Opacity(
       opacity: enabled ? 1.0 : 0.5,
       child: ListTile(
@@ -142,17 +162,17 @@ class LuciHubTile extends StatelessWidget {
           maxLines: subtitleMaxLines,
           overflow: subtitleMaxLines == null ? null : TextOverflow.ellipsis,
         ),
-        trailing: trailing,
+        trailing: effectiveTrailing,
         enabled: enabled,
         onTap: enabled ? onTap : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: LuciSpacing.lg,
-          vertical: 10,
+          horizontal: LuciSpacing.md + 4,
+          vertical: 6,
         ),
         hoverColor: theme.colorScheme.primary.withValues(alpha: 0.04),
         splashColor: theme.colorScheme.primary.withValues(alpha: 0.08),
-        minVerticalPadding: LuciSpacing.md,
+        minVerticalPadding: 12,
         minLeadingWidth: 0,
         visualDensity: VisualDensity.standard,
       ),

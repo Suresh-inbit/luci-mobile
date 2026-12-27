@@ -7,6 +7,7 @@ import 'package:luci_mobile/screens/login_screen.dart';
 import 'package:luci_mobile/screens/app_preferences_screen.dart';
 import 'package:luci_mobile/screens/notifications_screen.dart';
 import 'package:luci_mobile/screens/services_screen.dart';
+import 'package:luci_mobile/screens/custom_luci_pages_screen.dart';
 import 'package:luci_mobile/screens/system_settings_screen.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/design/luci_design_system.dart';
@@ -282,6 +283,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) => const ServicesScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    LuciHubTile(
+                      icon: Icons.web_asset_rounded,
+                      iconColor: Theme.of(context).colorScheme.secondary,
+                      title: context.l10n.luciWebPages,
+                      subtitle: context.l10n.luciWebPagesSubtitle,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const CustomLuciPagesScreen(),
                           ),
                         );
                       },
