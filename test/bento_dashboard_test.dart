@@ -154,7 +154,7 @@ void main() {
       expect(find.text('25%'), findsOneWidget);
       expect(find.text('38%'), findsOneWidget);
       expect(find.text('192 / 512 MB'), findsOneWidget);
-      expect(find.text('Live Throughput'), findsOneWidget);
+      expect(find.text('Data Transfer Speed'), findsOneWidget);
       expect(find.text('LED Control'), findsOneWidget);
       expect(find.text('CC-Auth'), findsOneWidget);
     });

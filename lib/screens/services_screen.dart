@@ -7,7 +7,6 @@ import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/models/custom_luci_page.dart';
 import 'package:luci_mobile/models/router_capabilities.dart';
 import 'package:luci_mobile/models/service_status.dart';
-import 'package:luci_mobile/screens/luci_web_view_screen.dart';
 import 'package:luci_mobile/state/app_state_provider.dart';
 import 'package:luci_mobile/state/custom_luci_pages_provider.dart';
 import 'package:luci_mobile/state/feature_providers.dart';
@@ -148,13 +147,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                         ? page.subtitle
                         : page.path,
                     subtitleMaxLines: 1,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => LuciWebViewScreen(page: page),
-                        ),
-                      );
-                    },
+                    onTap: () => openCustomLuciPage(context, page),
                   ),
               ],
             ),

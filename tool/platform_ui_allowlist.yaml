@@ -89,12 +89,6 @@ exceptions:
     reason: "Existing use awaiting migration to the platform UI seam"
     removal: platform-ui-migration
   - path: lib/screens/clients_screen.dart
-    symbol: "Chip"
-    count: 1
-    owner: screens
-    reason: "Existing use awaiting migration to the platform UI seam"
-    removal: platform-ui-migration
-  - path: lib/screens/clients_screen.dart
     symbol: "IconButton"
     count: 1
     owner: screens
@@ -313,18 +307,6 @@ exceptions:
   - path: lib/screens/main_screen.dart
     package: "package:material_ui/material_ui.dart"
     count: 1
-    owner: screens
-    reason: "Existing use awaiting migration to the platform UI seam"
-    removal: platform-ui-migration
-  - path: lib/screens/main_screen.dart
-    symbol: "NavigationBar"
-    count: 1
-    owner: screens
-    reason: "Existing use awaiting migration to the platform UI seam"
-    removal: platform-ui-migration
-  - path: lib/screens/main_screen.dart
-    symbol: "NavigationDestination"
-    count: 2
     owner: screens
     reason: "Existing use awaiting migration to the platform UI seam"
     removal: platform-ui-migration

@@ -13,5 +13,17 @@
   "swap": {
     "total": 0,
     "free": 0
+  },
+  "root": {
+    "total": 104960,
+    "free": 73011,
+    "used": 31949,
+    "avail": 73011
+  },
+  "tmp": {
+    "total": 247500,
+    "free": 234496,
+    "used": 13004,
+    "avail": 234496
   }
 }
