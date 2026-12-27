@@ -240,10 +240,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     double? cpuPercent;
     if (cpuLoad != null && cpuLoad.isNotEmpty) {
       final loadAvg = (cpuLoad[0] as num) / 65536.0;
-      cpuPercent = (cpuCores != null && cpuCores > 0
-              ? loadAvg / cpuCores * 100
-              : loadAvg * 100)
-          .clamp(0.0, 100.0);
+      cpuPercent =
+          (cpuCores != null && cpuCores > 0
+                  ? loadAvg / cpuCores * 100
+                  : loadAvg * 100)
+              .clamp(0.0, 100.0);
     }
     final cpuValueText = cpuLoad != null
         ? _formatCpuLoad(
@@ -289,7 +290,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       memoryValueText: memoryValueText,
       memoryPercent: memoryPercent,
       memoryCaption: memoryCaption,
-      cpuTempText: cpuTemp != null ? '${cpuTemp.toStringAsFixed(1)}\u00B0C' : null,
+      cpuTempText: cpuTemp != null
+          ? '${cpuTemp.toStringAsFixed(1)}\u00B0C'
+          : null,
       fanText: fanActive != null
           ? (fanActive
                 ? (fanSpeed == null ? context.l10n.on : '$fanSpeed RPM')
@@ -297,6 +300,66 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           : null,
       details: details,
     );
+  }
+
+  BentoStorageMetric? _storageMetric({
+    required Object? raw,
+    required String label,
+    required IconData icon,
+    required Color color,
+  }) {
+    if (raw is! Map) return null;
+    final total = (raw['total'] as num?)?.toDouble() ?? 0;
+    if (total <= 0) return null;
+    final free = (raw['free'] as num?)?.toDouble();
+    final avail = (raw['avail'] as num?)?.toDouble();
+    final rawUsed = (raw['used'] as num?)?.toDouble();
+    final freeVal = (avail ?? free ?? (rawUsed != null ? total - rawUsed : 0))
+        .clamp(0.0, total);
+    final usedVal = (rawUsed ?? (total - freeVal)).clamp(0.0, total);
+    // OpenWrt rpcd system.info reports root/tmp in KiB; guard if bytes are returned.
+    final isBytes = total > 100 * 1024 * 1024;
+    final mbDivisor = isBytes ? (1024.0 * 1024.0) : 1024.0;
+    final usedMb = usedVal / mbDivisor;
+    final freeMb = freeVal / mbDivisor;
+    final totalMb = total / mbDivisor;
+    final percent = (usedVal / total * 100.0).clamp(0.0, 100.0);
+
+    String fmtMb(double mb) => mb >= 1024
+        ? '${(mb / 1024).toStringAsFixed(1)} GB'
+        : '${mb.toStringAsFixed(1)} MB';
+
+    return BentoStorageMetric(
+      label: label,
+      valueText: '${fmtMb(usedMb)} used',
+      caption: '${fmtMb(freeMb)} free of ${fmtMb(totalMb)}',
+      percent: percent,
+      icon: icon,
+      color: color,
+    );
+  }
+
+  Widget _buildStorageCard(AppState appState) {
+    final sysInfo = appState.dashboardData?['sysInfo'] as Map<String, dynamic>?;
+    if (sysInfo == null) return const SizedBox.shrink();
+
+    final telemetry = LuciTelemetryColors.of(context);
+    final metrics = <BentoStorageMetric>[
+      ?_storageMetric(
+        raw: sysInfo['root'],
+        label: 'User Storage',
+        icon: Icons.folder_rounded,
+        color: const Color(0xFF60A5FA),
+      ),
+      ?_storageMetric(
+        raw: sysInfo['tmp'],
+        label: 'Temp Memory',
+        icon: Icons.memory_rounded,
+        color: telemetry.warning,
+      ),
+    ];
+    if (metrics.isEmpty) return const SizedBox.shrink();
+    return BentoStorageCard(metrics: metrics);
   }
 
   Widget _buildTitleWithTimestamp(String title, AppState appState) {
@@ -351,11 +414,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.swap_vert_rounded,
-                size: 18,
-                color: scheme.primary,
-              ),
+              Icon(Icons.swap_vert_rounded, size: 18, color: scheme.primary),
               const SizedBox(width: 6),
               Text(
                 context.l10n.dataTransferSpeed,
@@ -457,11 +516,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 color: accent.withValues(alpha: isEnabled ? 0.14 : 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(
-                Icons.wifi_rounded,
-                color: accent,
-                size: 16,
-              ),
+              child: Icon(Icons.wifi_rounded, color: accent, size: 16),
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -595,7 +650,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
             networkCardWidgets.add(
               AdaptiveCard(
-                margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                margin: const EdgeInsets.symmetric(vertical: 2),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
@@ -667,7 +722,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
           networkCardWidgets.add(
             AdaptiveCard(
-              margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+              margin: const EdgeInsets.symmetric(vertical: 2),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
@@ -717,7 +772,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         rowChildren.add(Expanded(child: networkCardWidgets[i]));
       }
       if (i < networkCardWidgets.length - 1) {
-        rowChildren.add(SizedBox(width: isScrollable ? 4 : 8));
+        rowChildren.add(SizedBox(width: isScrollable ? 8 : 10));
       }
     }
 
@@ -725,7 +780,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return Stack(
         children: [
           SizedBox(
-            height: 90,
+            height: 94,
             child: ListView(
               controller: _wirelessScrollController,
               scrollDirection: Axis.horizontal,
@@ -793,9 +848,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ],
       );
     } else {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: rowChildren,
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rowChildren,
+        ),
       );
     }
   }
@@ -892,9 +949,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: BorderSide(
-              color: LuciTelemetryColors.of(context).cardBorder,
-            ),
+            side: BorderSide(color: LuciTelemetryColors.of(context).cardBorder),
           ),
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
@@ -934,12 +989,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: isUp
-                          ? LuciTelemetryColors.of(context).healthy.withValues(
-                              alpha: 0.14,
-                            )
-                          : LuciTelemetryColors.of(context).critical.withValues(
-                              alpha: 0.14,
-                            ),
+                          ? LuciTelemetryColors.of(context).healthy
+                                .withValues(alpha: 0.14)
+                          : LuciTelemetryColors.of(context).critical
+                                .withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: SizedBox(
@@ -1500,15 +1553,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       children: [
                         _buildDataTransferSpeedCard(appState),
                         const SizedBox(height: 12),
+                        _buildStorageCard(appState),
+                        const SizedBox(height: 12),
                         _buildQuickPagesStrip(),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _buildWirelessNetworksCard(appState),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               _buildInterfaceStatusCards(appState),
               SizedBox(height: bottomPad),
             ];
@@ -1532,11 +1587,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 _buildHeroRouterCard(appState),
                 const SizedBox(height: 12),
                 _buildDataTransferSpeedCard(appState),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+                _buildStorageCard(appState),
+                const SizedBox(height: 12),
                 _buildQuickPagesStrip(),
                 const SizedBox(height: 12),
                 _buildWirelessNetworksCard(appState),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 _buildInterfaceStatusCards(appState),
               ],
             ),

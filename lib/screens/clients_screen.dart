@@ -512,54 +512,65 @@ class _UnifiedClientCardState extends State<_UnifiedClientCard>
               borderRadius: BorderRadius.circular(18.0),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 8.0,
+                  horizontal: 14.0,
+                  vertical: 12.0,
                 ),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     _ClientAvatar(
                       client: widget.client,
                       emphasised: widget.isExpanded,
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             widget.client.hostname,
-                            style: LuciTextStyles.cardTitle(context),
+                            style: LuciTextStyles.cardTitle(context).copyWith(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              height: 1.25,
+                            ),
                             semanticsLabel: context.l10n
                                 .clientHostnameSemantics(
                                   widget.client.hostname,
                                 ),
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: LuciSpacing.xs),
-                          Container(
-                            margin: const EdgeInsets.only(right: 32),
-                            child: Divider(
-                              color: colorScheme.surfaceContainerHighest
-                                  .withValues(alpha: 0.10),
-                              thickness: 1,
-                              height: 8,
-                            ),
-                          ),
-                          Text(
-                            _minimalSubtitle(widget.client),
-                            style: LuciTextStyles.cardSubtitle(context),
-                            semanticsLabel: context.l10n.clientDetailsSemantics(
-                              _minimalSubtitle(widget.client),
-                            ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _buildConnectionTypeChip(context, widget.client),
+                              Text(
+                                _minimalSubtitle(widget.client),
+                                style: LuciTextStyles.tabularValue(
+                                  context,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                                semanticsLabel: context.l10n
+                                    .clientDetailsSemantics(
+                                      _minimalSubtitle(widget.client),
+                                    ),
+                              ),
+                            ],
                           ),
                           if (widget.client.vendor != null &&
-                              widget.client.vendor!.isNotEmpty)
+                              widget.client.vendor!.isNotEmpty) ...[
+                            const SizedBox(height: 4),
                             Text(
                               widget.client.vendor!,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.7,
+                                color: colorScheme.onSurfaceVariant.withValues(
+                                  alpha: 0.8,
                                 ),
                               ),
                               maxLines: 1,
@@ -568,11 +579,11 @@ class _UnifiedClientCardState extends State<_UnifiedClientCard>
                                 widget.client.vendor!,
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ),
-                    _buildConnectionTypeChip(context, widget.client),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     AdaptiveButton.sfSymbol(
                       onPressed: widget.onTap,
                       sfSymbol: SFSymbol(
@@ -618,11 +629,11 @@ class _UnifiedClientCardState extends State<_UnifiedClientCard>
       fgColor = colorScheme.onSurfaceVariant;
     } else if (client.wifiBand != null ||
         client.connectionType == ConnectionType.wireless) {
-      icon = Icons.wifi;
-      bgColor = colorScheme.primaryContainer;
-      fgColor = colorScheme.onPrimaryContainer;
+      icon = Icons.wifi_rounded;
+      bgColor = colorScheme.primary.withValues(alpha: 0.14);
+      fgColor = colorScheme.primary;
     } else if (client.connectionType == ConnectionType.wired) {
-      icon = Icons.settings_ethernet;
+      icon = Icons.settings_ethernet_rounded;
       bgColor = colorScheme.secondaryContainer;
       fgColor = colorScheme.onSecondaryContainer;
     } else {
@@ -631,13 +642,27 @@ class _UnifiedClientCardState extends State<_UnifiedClientCard>
       fgColor = colorScheme.onSurfaceVariant;
     }
 
-    return Chip(
-      label: Text(label),
-      avatar: Icon(icon, size: 16, color: fgColor),
-      backgroundColor: bgColor,
-      labelStyle: theme.textTheme.labelSmall?.copyWith(color: fgColor),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: fgColor),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: fgColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

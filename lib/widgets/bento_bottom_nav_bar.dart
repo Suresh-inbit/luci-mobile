@@ -57,7 +57,9 @@ class BentoBottomNavBar extends StatelessWidget {
           height: 66,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           decoration: BoxDecoration(
-            color: telemetry.cardSurface.withValues(alpha: isDark ? 0.96 : 0.98),
+            color: telemetry.cardSurface.withValues(
+              alpha: isDark ? 0.96 : 0.98,
+            ),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
               color: isDark
@@ -136,7 +138,7 @@ class _DockButton extends StatelessWidget {
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
               height: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 6),
+              padding: EdgeInsets.symmetric(horizontal: selected ? 10 : 4),
               decoration: BoxDecoration(
                 color: selected
                     ? activeColor.withValues(alpha: 0.14)
@@ -161,23 +163,27 @@ class _DockButton extends StatelessWidget {
                       opacity: item.locked ? 0.5 : 1.0,
                       child: Icon(
                         selected ? item.selectedIcon : item.icon,
-                        size: 22,
+                        size: 21,
                         color: iconColor,
                       ),
                     ),
                   ),
                   if (selected) ...[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     Flexible(
-                      child: Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: activeColor,
-                          letterSpacing: 0.1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          item.label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: activeColor,
+                            letterSpacing: 0.1,
+                          ),
                         ),
                       ),
                     ),
@@ -190,6 +196,6 @@ class _DockButton extends StatelessWidget {
       ),
     );
 
-    return Expanded(flex: selected ? 2 : 1, child: content);
+    return Expanded(flex: selected ? 13 : 5, child: content);
   }
 }

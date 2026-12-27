@@ -298,11 +298,7 @@ class BentoHeroRouterCard extends StatelessWidget {
                       percent: cpuPercent,
                     ),
                   ),
-                  Container(
-                    width: 1,
-                    height: 76,
-                    color: telemetry.cardBorder,
-                  ),
+                  Container(width: 1, height: 76, color: telemetry.cardBorder),
                   Expanded(
                     child: BentoRadialGauge(
                       label: memoryLabel,
@@ -521,6 +517,187 @@ class BentoSpeedTile extends StatelessWidget {
   }
 }
 
+/// One storage partition metric rendered inside [BentoStorageCard].
+class BentoStorageMetric {
+  const BentoStorageMetric({
+    required this.label,
+    required this.valueText,
+    required this.caption,
+    required this.percent,
+    required this.icon,
+    required this.color,
+  });
+
+  final String label;
+  final String valueText;
+  final String caption;
+  final double percent;
+  final IconData icon;
+  final Color color;
+}
+
+/// Compact two-column Bento card displaying router storage occupancy
+/// (e.g., User Storage `/` and Temp Memory `/tmp`).
+class BentoStorageCard extends StatelessWidget {
+  const BentoStorageCard({
+    super.key,
+    required this.metrics,
+    this.title = 'Storage',
+  });
+
+  final String title;
+  final List<BentoStorageMetric> metrics;
+
+  @override
+  Widget build(BuildContext context) {
+    if (metrics.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: LuciCardStyles.bentoDecoration(context),
+      padding: const EdgeInsets.all(LuciSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.storage_rounded, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: LuciSpacing.sm + 2),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < metrics.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(child: _StorageTile(metric: metrics[i])),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StorageTile extends StatelessWidget {
+  const _StorageTile({required this.metric});
+
+  final BentoStorageMetric metric;
+
+  @override
+  Widget build(BuildContext context) {
+    final telemetry = LuciTelemetryColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final clamped = metric.percent.clamp(0.0, 100.0);
+    final barColor = telemetry.forUtilization(clamped);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: telemetry.subtleFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: metric.color.withValues(alpha: 0.18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: metric.color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(metric.icon, size: 15, color: metric.color),
+              ),
+              const Spacer(),
+              Text(
+                '${clamped.toStringAsFixed(0)}%',
+                style: LuciTextStyles.tabularValue(
+                  context,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: barColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            metric.label.toUpperCase(),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              fontSize: 10,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              metric.valueText,
+              style: LuciTextStyles.tabularValue(
+                context,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            metric.caption,
+            style: LuciTextStyles.tabularValue(
+              context,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: scheme.onSurfaceVariant,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              height: 5,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: scheme.onSurface.withValues(alpha: 0.08)),
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: clamped / 100.0,
+                    child: ColoredBox(color: barColor),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Horizontal Bento strip of quick-launch custom LuCI web page tiles.
 class BentoQuickPagesStrip extends StatelessWidget {
   const BentoQuickPagesStrip({
@@ -590,9 +767,7 @@ class BentoQuickPagesStrip extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: telemetry.subtleFill,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: telemetry.cardBorder,
-                    ),
+                    border: Border.all(color: telemetry.cardBorder),
                   ),
                   child: Material(
                     color: Colors.transparent,

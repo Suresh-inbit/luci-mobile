@@ -380,6 +380,18 @@ void main() {
           'free': 524288000,
           'buffered': 104857600, // 424 / 1024 MB (~41%)
         },
+        'root': {
+          'total': 104960, // ~102.5 MB
+          'free': 73011,
+          'used': 31949, // ~31.2 MB used
+          'avail': 73011,
+        },
+        'tmp': {
+          'total': 247500, // ~241.7 MB
+          'free': 234496,
+          'used': 13004, // ~12.7 MB used
+          'avail': 234496,
+        },
       },
       'glinet': const GlInetData(
         cpuTemperature: 49.5,
