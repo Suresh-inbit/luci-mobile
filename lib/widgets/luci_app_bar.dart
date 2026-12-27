@@ -22,7 +22,7 @@ class LuciAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBack = false,
     this.actions,
     this.backgroundColor,
-    this.elevation = 2.0,
+    this.elevation = 0.0,
   });
 
   @override

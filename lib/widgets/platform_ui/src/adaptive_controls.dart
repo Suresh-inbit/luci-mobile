@@ -625,7 +625,10 @@ class AdaptiveButton extends StatelessWidget {
         padding: padding,
         minimumSize: minSize,
         shape: shape,
-        textStyle: labelStyle,
+        textStyle: labelStyle == null
+            ? null
+            : (Theme.of(context).textTheme.labelLarge?.merge(labelStyle) ??
+                  labelStyle),
       ),
       AdaptiveButtonStyle.bordered => OutlinedButton.styleFrom(
         visualDensity: materialVisualDensity,

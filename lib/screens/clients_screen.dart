@@ -488,13 +488,16 @@ class _UnifiedClientCardState extends State<_UnifiedClientCard>
     final colorScheme = theme.colorScheme;
 
     return Card(
-      elevation: widget.isExpanded ? 6 : 2,
+      elevation: 0,
+      color: LuciTelemetryColors.of(context).cardSurface,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18.0),
         side: BorderSide(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.10),
-          width: 1,
+          color: widget.isExpanded
+              ? colorScheme.primary.withValues(alpha: 0.45)
+              : LuciTelemetryColors.of(context).cardBorder,
+          width: widget.isExpanded ? 1.5 : 1,
         ),
       ),
       clipBehavior: Clip.antiAlias,

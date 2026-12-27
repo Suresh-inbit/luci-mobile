@@ -190,8 +190,8 @@ class LuCIApp extends ConsumerWidget {
     );
   }
 
-  static final _lightTheme = _theme(Brightness.light);
-  static final _darkTheme = _theme(Brightness.dark);
+  static final ThemeData lightTheme = _theme(Brightness.light);
+  static final ThemeData darkTheme = _theme(Brightness.dark);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -205,8 +205,8 @@ class LuCIApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: (locales, supported) =>
           resolveLuciLocale(locales, supported) ?? supported.first,
-      materialLightTheme: _lightTheme,
-      materialDarkTheme: _darkTheme,
+      materialLightTheme: lightTheme,
+      materialDarkTheme: darkTheme,
       themeMode: themeMode,
       material: (_, _) =>
           const MaterialAppData(debugShowCheckedModeBanner: false),
@@ -224,7 +224,7 @@ class LuCIApp extends ConsumerWidget {
           ThemeMode.system => MediaQuery.platformBrightnessOf(context),
         };
         return Theme(
-          data: brightness == Brightness.dark ? _darkTheme : _lightTheme,
+          data: brightness == Brightness.dark ? darkTheme : lightTheme,
           child: child ?? const SizedBox.shrink(),
         );
       },

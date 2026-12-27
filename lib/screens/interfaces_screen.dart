@@ -1956,15 +1956,16 @@ class _UnifiedNetworkCardState extends State<_UnifiedNetworkCard>
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final card = Card(
-      elevation: _isExpanded ? 6 : 2,
+      elevation: 0,
+      color: LuciTelemetryColors.of(context).cardSurface,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: LuciCardStyles.standardRadius,
+        borderRadius: LuciCardStyles.largeRadius,
         side: BorderSide(
           color: widget.initiallyExpanded && _isExpanded
-              ? colorScheme.primary.withValues(alpha: 0.3)
-              : colorScheme.surfaceContainerHighest.withValues(alpha: 0.10),
-          width: widget.initiallyExpanded && _isExpanded ? 2 : 1,
+              ? colorScheme.primary.withValues(alpha: 0.45)
+              : LuciTelemetryColors.of(context).cardBorder,
+          width: widget.initiallyExpanded && _isExpanded ? 1.5 : 1,
         ),
       ),
       clipBehavior: Clip.antiAlias,

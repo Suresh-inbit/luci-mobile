@@ -139,7 +139,7 @@ class CustomLuciPagesScreen extends ConsumerWidget {
               subtitle: page.subtitle.isNotEmpty
                   ? '${page.subtitle}\n${page.path}'
                   : page.path,
-              subtitleMaxLines: 2,
+              subtitleMaxLines: 3,
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

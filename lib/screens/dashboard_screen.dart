@@ -783,7 +783,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             networkCardWidgets.add(
               AdaptiveCard(
                 margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-                elevation: 2,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(
+                    color: LuciTelemetryColors.of(context).cardBorder,
+                  ),
+                ),
                 borderRadius: BorderRadius.circular(18),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -850,6 +856,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             AdaptiveCard(
               margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
               elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(
+                  color: LuciTelemetryColors.of(context).cardBorder,
+                ),
+              ),
               borderRadius: BorderRadius.circular(18),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -1065,6 +1077,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         AdaptiveCard(
           margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
           elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(
+              color: LuciTelemetryColors.of(context).cardBorder,
+            ),
+          ),
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
