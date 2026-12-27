@@ -1,13 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:luci_mobile/design/luci_design_system.dart';
 import 'package:luci_mobile/l10n/failure_text.dart';
 import 'package:luci_mobile/utils/uci_values.dart';
 import 'package:luci_mobile/models/system_details.dart';
-import 'package:luci_mobile/widgets/system_details_sheet.dart';
+import 'package:luci_mobile/screens/custom_luci_pages_screen.dart';
+import 'package:luci_mobile/screens/luci_web_view_screen.dart';
 import 'package:luci_mobile/state/app_state.dart';
+import 'package:luci_mobile/state/custom_luci_pages_provider.dart';
 import 'package:luci_mobile/main.dart';
 import 'package:luci_mobile/navigation/luci_tab.dart';
+import 'package:luci_mobile/widgets/bento_dashboard_widgets.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 import 'package:luci_mobile/widgets/luci_animation_system.dart';
@@ -213,132 +217,83 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _ => context.l10n.releaseStable,
   };
 
-  Widget _buildDeviceInfoCard(AppState appState) {
+  Widget _buildHeroRouterCard(AppState appState) {
     final boardInfo =
         appState.dashboardData?['boardInfo'] as Map<String, dynamic>?;
-    final model = boardInfo?['model'] ?? 'N/A';
+    final model = '${boardInfo?['model'] ?? 'N/A'}';
     final release = boardInfo?['release'] as Map<String, dynamic>?;
-    final version = release?['version'] ?? 'N/A';
+    final version = '${release?['version'] ?? 'N/A'}';
     final channel = _deriveReleaseChannel(release);
     final channelLabel = _channelLabel(channel);
     final channelColors = _channelColors(channel);
-
-    final labelStyle = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurface);
-    final valueStyle = Theme.of(context).textTheme.titleSmall
-        ?.copyWith(fontWeight: FontWeight.bold);
-
     final details = SystemDetail.of(boardInfo);
 
-    return AdaptiveCard(
-      elevation: 2,
-      borderRadius: BorderRadius.circular(18),
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: SystemDetailsTap(
-        details: details,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
-          child: Row(
-            children: [
-              Expanded(
-                child: _deviceInfoColumns(
-                  model: '$model',
-                  version: '$version',
-                  channelLabel: channelLabel,
-                  channelColors: channelColors,
-                  labelStyle: labelStyle,
-                  valueStyle: valueStyle,
-                ),
-              ),
-              if (details.isNotEmpty)
-                Semantics(
-                  label: context.l10n.systemDetails,
-                  button: true,
-                  child: Icon(
-                    Icons.info_outline,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+    final sysInfo = appState.dashboardData?['sysInfo'] as Map<String, dynamic>?;
+    final uptime = sysInfo?['uptime'] as int?;
+    final uptimeValue = uptime != null ? _formatUptime(uptime) : 'N/A';
 
-  Widget _deviceInfoColumns({
-    required String model,
-    required String version,
-    required String channelLabel,
-    required ({Color background, Color foreground}) channelColors,
-    required TextStyle? labelStyle,
-    required TextStyle? valueStyle,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(context.l10n.model, style: labelStyle),
-              const SizedBox(height: 4),
-              Text(
-                model,
-                style: valueStyle,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(context.l10n.versionLabel, style: labelStyle),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      version,
-                      style: valueStyle,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: channelColors.background,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      channelLabel,
-                      style: TextStyle(
-                        color: channelColors.foreground,
-                        fontWeight: FontWeight.bold,
-                        fontSize: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.fontSize,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
+    final cpuLoad = sysInfo?['load'] as List<dynamic>?;
+    final glInetData = appState.dashboardData?['glinet'] as GlInetData?;
+    final cpuCores = glInetData?.cpuCores;
+    double? cpuPercent;
+    if (cpuLoad != null && cpuLoad.isNotEmpty) {
+      final loadAvg = (cpuLoad[0] as num) / 65536.0;
+      cpuPercent = (cpuCores != null && cpuCores > 0
+              ? loadAvg / cpuCores * 100
+              : loadAvg * 100)
+          .clamp(0.0, 100.0);
+    }
+    final cpuValueText = cpuLoad != null
+        ? _formatCpuLoad(
+            cpuLoad,
+            cores: cpuCores,
+            showRawLoad: glInetData != null && cpuCores == null,
+          )
+        : 'N/A';
+    final cpuLabel = glInetData == null
+        ? context.l10n.cpuLoad
+        : (cpuCores == null ? context.l10n.load : context.l10n.cpu);
+
+    final memMap = sysInfo?['memory'] as Map<String, dynamic>?;
+    final totalMem = (memMap?['total'] as num?)?.toInt() ?? 0;
+    final freeMem = (memMap?['free'] as num?)?.toInt() ?? 0;
+    final bufferedMem = (memMap?['buffered'] as num?)?.toInt() ?? 0;
+    final usedMem = (totalMem - freeMem - bufferedMem).clamp(0, totalMem);
+    final memoryPercent = totalMem > 0
+        ? (usedMem / totalMem * 100).clamp(0.0, 100.0)
+        : null;
+    final memoryValueText = memoryPercent != null
+        ? '${memoryPercent.toStringAsFixed(0)}%'
+        : 'N/A';
+    final memoryCaption = totalMem > 0
+        ? '${(usedMem / (1024 * 1024)).round()} / ${(totalMem / (1024 * 1024)).round()} MB'
+        : null;
+
+    final cpuTemp = glInetData?.cpuTemperature;
+    final fanActive = glInetData?.fanActive;
+    final fanSpeed = glInetData?.fanSpeed;
+
+    return BentoHeroRouterCard(
+      model: model,
+      version: version,
+      channelLabel: channelLabel,
+      channelBackground: channelColors.background,
+      channelForeground: channelColors.foreground,
+      uptimeText: uptimeValue,
+      cpuLabel: cpuLabel,
+      cpuValueText: cpuValueText,
+      cpuPercent: cpuPercent,
+      memoryLabel: context.l10n.memory,
+      memoryValueText: memoryValueText,
+      memoryPercent: memoryPercent,
+      memoryCaption: memoryCaption,
+      cpuTempText: cpuTemp != null ? '${cpuTemp.toStringAsFixed(1)}\u00B0C' : null,
+      fanText: fanActive != null
+          ? (fanActive
+                ? (fanSpeed == null ? context.l10n.on : '$fanSpeed RPM')
+                : context.l10n.off)
+          : null,
+      details: details,
     );
   }
 
@@ -359,135 +314,153 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Widget _buildRealtimeThroughputCard(AppState appState) {
     final prefs = appState.dashboardPreferences;
+    final telemetry = LuciTelemetryColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     // Determine which throughput data to use
     List<double> rxHistory;
     List<double> txHistory;
     double currentRxRate;
     double currentTxRate;
-    String throughputLabel = '';
+    String? interfaceTag;
 
     if (!prefs.showAllThroughput && prefs.primaryThroughputInterface != null) {
-      // Use specific interface throughput
       final interface = prefs.primaryThroughputInterface!;
       rxHistory = appState.getRxHistoryForInterface(interface);
       txHistory = appState.getTxHistoryForInterface(interface);
       currentRxRate = appState.getCurrentRxRateForInterface(interface);
       currentTxRate = appState.getCurrentTxRateForInterface(interface);
-      // The arrows mean download and upload. On a LAN or guest interface
-      // the router *sends* what its clients download, so tx is the down
-      // line. Only swapped where that is known, never on a guess.
+      // On a client-facing interface the router *sends* what clients download.
       if (appState.isClientFacingInterface(interface)) {
         (rxHistory, txHistory) = (txHistory, rxHistory);
         (currentRxRate, currentTxRate) = (currentTxRate, currentRxRate);
       }
-      throughputLabel = ' - $interface';
+      interfaceTag = interface;
     } else {
-      // Use combined throughput
       rxHistory = appState.rxHistory;
       txHistory = appState.txHistory;
       currentRxRate = appState.currentRxRate;
       currentTxRate = appState.currentTxRate;
     }
 
-    // Show loading state if we don't have any throughput data yet
     final hasValidData =
         rxHistory.isNotEmpty ||
         txHistory.isNotEmpty ||
         currentRxRate > 0 ||
-        currentTxRate > 0; // Show data as soon as we have any throughput info
-    // Only show switching state if we're loading AND no dashboard data is available (true router switch)
+        currentTxRate > 0;
     final isSwitchingRouter =
         appState.isLoading && appState.dashboardData == null;
 
-    final card = AdaptiveCard(
-      elevation: 2,
-      borderRadius: BorderRadius.circular(18),
+    final dlColor = telemetry.download;
+    final ulColor = telemetry.upload;
+
+    return Container(
+      decoration: LuciCardStyles.bentoDecoration(context),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (throughputLabel.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8.0),
-              child: Center(
-                child: Text(
-                  context.l10n.throughputForInterface(
-                    prefs.primaryThroughputInterface!,
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.7),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 8.0,
+            padding: const EdgeInsets.fromLTRB(
+              LuciSpacing.md,
+              14,
+              LuciSpacing.md,
+              LuciSpacing.sm,
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildSpeedIndicator(
-                  Icons.arrow_downward,
-                  Colors.green,
-                  '',
-                  isSwitchingRouter ? 0.0 : currentRxRate,
+                Text(
+                  context.l10n.liveThroughput,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
                 ),
-                _buildSpeedIndicator(
-                  Icons.arrow_upward,
-                  Colors.blue,
-                  '',
-                  isSwitchingRouter ? 0.0 : currentTxRate,
+                const Spacer(),
+                if (interfaceTag != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: telemetry.subtleFill,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      context.l10n.throughputForInterface(interfaceTag),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: LuciSpacing.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: BentoSpeedTile(
+                    icon: Icons.arrow_downward_rounded,
+                    color: dlColor,
+                    label: context.l10n.download,
+                    speedText: _formatSpeed(
+                      isSwitchingRouter ? 0.0 : currentRxRate,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: BentoSpeedTile(
+                    icon: Icons.arrow_upward_rounded,
+                    color: ulColor,
+                    label: context.l10n.upload,
+                    speedText: _formatSpeed(
+                      isSwitchingRouter ? 0.0 : currentTxRate,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(
-                top: 16.0,
-              ), // Add space above the chart
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
               child: AnimatedSwitcher(
-                duration: const Duration(
-                  milliseconds: 600,
-                ), // Smoother transition
+                duration: const Duration(milliseconds: 500),
                 transitionBuilder: (Widget child, Animation<double> animation) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position:
-                          Tween<Offset>(
-                            begin: const Offset(0, 0.2),
-                            end: Offset.zero,
-                          ).animate(
-                            CurvedAnimation(
-                              parent: animation,
-                              curve: Curves.easeOutCubic,
-                            ),
-                          ),
-                      child: child,
-                    ),
-                  );
+                  return FadeTransition(opacity: animation, child: child);
                 },
                 child: hasValidData && !isSwitchingRouter
                     ? LineChart(
                         key: ValueKey('chart_${appState.selectedRouter?.id}'),
                         LineChartData(
-                          gridData: FlGridData(show: false),
+                          gridData: FlGridData(
+                            show: true,
+                            drawVerticalLine: false,
+                            getDrawingHorizontalLine: (_) => FlLine(
+                              color: telemetry.cardBorder.withValues(
+                                alpha: 0.55,
+                              ),
+                              strokeWidth: 1,
+                              dashArray: const [4, 4],
+                            ),
+                          ),
                           titlesData: FlTitlesData(show: false),
                           borderData: FlBorderData(show: false),
                           lineTouchData: LineTouchData(
                             touchTooltipData: LineTouchTooltipData(
                               fitInsideVertically: true,
                               getTooltipColor: (LineBarSpot spot) =>
-                                  Theme.of(context).colorScheme.surface
-                                      .withValues(alpha: 0.9),
-                              tooltipBorderRadius: BorderRadius.circular(8),
+                                  telemetry.cardSurface.withValues(alpha: 0.96),
+                              tooltipBorderRadius: BorderRadius.circular(10),
+                              tooltipBorder: BorderSide(
+                                color: telemetry.cardBorder,
+                              ),
                               tooltipPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 8,
@@ -495,17 +468,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               getTooltipItems:
                                   (List<LineBarSpot> touchedSpots) {
                                     return touchedSpots.map((barSpot) {
-                                      final flSpot = barSpot;
                                       final Color color =
-                                          flSpot.bar.gradient?.colors.first ??
-                                          flSpot.bar.color ??
-                                          Colors.white;
-
+                                          barSpot.bar.gradient?.colors.first ??
+                                          barSpot.bar.color ??
+                                          scheme.onSurface;
                                       return LineTooltipItem(
-                                        _formatSpeed(flSpot.y),
+                                        _formatSpeed(barSpot.y),
                                         TextStyle(
                                           color: color,
-                                          fontWeight: FontWeight.w900,
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                         ),
                                         textAlign: TextAlign.left,
                                       );
@@ -515,16 +489,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ),
                           lineBarsData: [
                             _buildLineChartBarData(rxHistory, [
-                              Colors.green.shade700,
-                              Colors.green.shade400,
+                              dlColor,
+                              dlColor.withValues(alpha: 0.72),
                             ]),
                             _buildLineChartBarData(txHistory, [
-                              Colors.blue.shade700,
-                              Colors.blue.shade400,
+                              ulColor,
+                              ulColor.withValues(alpha: 0.72),
                             ]),
                           ],
                         ),
-                        duration: const Duration(milliseconds: 800),
+                        duration: const Duration(milliseconds: 600),
                         curve: Curves.easeInOut,
                       )
                     : Center(
@@ -533,23 +507,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              Icons.trending_up,
-                              size: 48,
-                              color: Theme.of(context).colorScheme.onSurface
-                                  .withValues(alpha: 0.7),
+                              Icons.trending_up_rounded,
+                              size: 36,
+                              color: scheme.onSurfaceVariant.withValues(
+                                alpha: 0.55,
+                              ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Text(
                               isSwitchingRouter
                                   ? context.l10n.switchingRouter
                                   : context.l10n.collectingThroughput,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.8),
-                                  ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -559,64 +529,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ],
       ),
-    );
-
-    // Always return the card without fixed height - let parent control sizing
-    return card;
-  }
-
-  Widget _buildSpeedIndicator(
-    IconData icon,
-    Color color,
-    String label,
-    double speed,
-  ) {
-    // Show 0 if we don't have valid throughput data yet
-    final displaySpeed = speed.isNaN || speed.isInfinite || speed < 0
-        ? 0.0
-        : speed;
-    final speedText = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 400),
-      transitionBuilder: (Widget child, Animation<double> animation) {
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.1),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        );
-      },
-      child: Text(
-        _formatSpeed(displaySpeed),
-        key: ValueKey(displaySpeed),
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.bold),
-      ),
-    );
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(width: 8),
-        if (label.isNotEmpty)
-          Flexible(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: Theme.of(context).textTheme.bodyMedium),
-                speedText,
-              ],
-            ),
-          )
-        else
-          Flexible(child: speedText),
-      ],
     );
   }
 
@@ -707,130 +619,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return '${(bitsPerSecond / 1_000_000).toStringAsFixed(2)} Mbps';
   }
 
-  // Consistent card builder for all dashboard vitals and summary cards
-  Widget _buildVitalsColumn(
-    BuildContext context, {
-    required String label,
-    required String value,
-  }) {
-    final labelStyle = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurface);
-    final valueStyle = Theme.of(context).textTheme.titleSmall
-        ?.copyWith(fontWeight: FontWeight.bold);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: labelStyle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: valueStyle,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSystemVitalsCard(AppState appState) {
-    final sysInfo = appState.dashboardData?['sysInfo'] as Map<String, dynamic>?;
-
-    final uptime = sysInfo?['uptime'] as int?;
-    final uptimeValue = uptime != null ? _formatUptime(uptime) : 'N/A';
-
-    final cpuLoad = sysInfo?['load'] as List<dynamic>?;
-    final glInetData = appState.dashboardData?['glinet'] as GlInetData?;
-    final cpuCores = glInetData?.cpuCores;
-    final cpuLoadValue = cpuLoad != null
-        ? _formatCpuLoad(
-            cpuLoad,
-            cores: cpuCores,
-            showRawLoad: glInetData != null && cpuCores == null,
-          )
-        : 'N/A';
-
-    final totalMem = sysInfo?['memory']?['total'] as int? ?? 0;
-    final freeMem = sysInfo?['memory']?['free'] as int? ?? 0;
-    final bufferedMem = sysInfo?['memory']?['buffered'] as int? ?? 0;
-    final usedMem = totalMem - freeMem - bufferedMem;
-    final memoryValue = totalMem > 0
-        ? '${(usedMem / totalMem * 100).toStringAsFixed(0)}%'
-        : 'N/A';
-
-    final cpuTemp = glInetData?.cpuTemperature;
-    final fanActive = glInetData?.fanActive;
-    final fanSpeed = glInetData?.fanSpeed;
-
-    final vitals = <Widget>[
-      Expanded(
-        child: _buildVitalsColumn(
-          context,
-          label: glInetData == null
-              ? context.l10n.cpuLoad
-              : (cpuCores == null ? context.l10n.load : context.l10n.cpu),
-          value: cpuLoadValue,
-        ),
-      ),
-      Expanded(
-        child: _buildVitalsColumn(
-          context,
-          label: context.l10n.memory,
-          value: memoryValue,
-        ),
-      ),
-      Expanded(
-        child: _buildVitalsColumn(
-          context,
-          label: context.l10n.uptime,
-          value: uptimeValue,
-        ),
-      ),
-    ];
-
-    if (cpuTemp != null) {
-      vitals.add(
-        Expanded(
-          child: _buildVitalsColumn(
-            context,
-            label: context.l10n.cpuTemperature,
-            value: '${cpuTemp.toStringAsFixed(1)}\u00B0C',
-          ),
-        ),
-      );
-    }
-
-    if (fanActive != null) {
-      vitals.add(
-        Expanded(
-          child: _buildVitalsColumn(
-            context,
-            label: context.l10n.fan,
-            value: fanActive
-                ? (fanSpeed == null ? context.l10n.on : '$fanSpeed RPM')
-                : context.l10n.off,
-          ),
-        ),
-      );
-    }
-
-    return AdaptiveCard(
-      elevation: 2,
-      borderRadius: BorderRadius.circular(18),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 8.0),
-        child: Row(children: vitals),
-      ),
-    );
-  }
-
   Widget _buildWirelessInfoCardContent(
     BuildContext context, {
     required String ssid,
@@ -839,7 +627,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     required String channel,
   }) {
     final textTheme = Theme.of(context).textTheme;
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final telemetry = LuciTelemetryColors.of(context);
+    final accent = isEnabled ? scheme.primary : scheme.onSurfaceVariant;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -848,67 +638,87 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.wifi,
-              color: isEnabled
-                  ? primaryColor
-                  : Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.5),
-              size: 20,
+            Container(
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: isEnabled ? 0.14 : 0.08),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.wifi_rounded,
+                color: accent,
+                size: 16,
+              ),
             ),
             const SizedBox(width: 8),
-            Text(
-              ssid,
-              style: textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+            Flexible(
+              child: Text(
+                ssid,
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.max,
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 6,
+          runSpacing: 4,
           children: [
             if (signal != null)
-              Flexible(
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: telemetry.subtleFill,
+                  borderRadius: BorderRadius.circular(999),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.network_cell,
-                      size: 16,
-                      color: Theme.of(context).colorScheme.onSurface
-                          .withValues(alpha: 0.6),
+                      Icons.network_cell_rounded,
+                      size: 12,
+                      color: telemetry.healthy,
                     ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        '$signal dBm',
-                        style: textTheme.bodySmall,
-                        overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 3),
+                    Text(
+                      '$signal dBm',
+                      style: LuciTextStyles.tabularValue(
+                        context,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
-            if (signal != null) const SizedBox(width: 8),
-            Flexible(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: telemetry.subtleFill,
+                borderRadius: BorderRadius.circular(999),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.settings_input_antenna,
-                    size: 16,
-                    color: Colors.grey.shade600,
+                    Icons.settings_input_antenna_rounded,
+                    size: 12,
+                    color: scheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      context.l10n.channelValue(channel),
-                      style: textTheme.bodySmall,
-                      overflow: TextOverflow.ellipsis,
+                  const SizedBox(width: 3),
+                  Text(
+                    context.l10n.channelValue(channel),
+                    style: LuciTextStyles.tabularValue(
+                      context,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -1039,7 +849,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           networkCardWidgets.add(
             AdaptiveCard(
               margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-              elevation: 2,
+              elevation: 0,
               borderRadius: BorderRadius.circular(18),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -1254,7 +1064,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       interfaceCardWidgets.add(
         AdaptiveCard(
           margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-          elevation: 2,
+          elevation: 0,
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -1288,14 +1098,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const SizedBox(height: 2),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 2,
+                      horizontal: 9,
+                      vertical: 3,
                     ),
                     decoration: BoxDecoration(
                       color: isUp
-                          ? Colors.green.withValues(alpha: 0.15)
-                          : Colors.red.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(16),
+                          ? LuciTelemetryColors.of(context).healthy.withValues(
+                              alpha: 0.14,
+                            )
+                          : LuciTelemetryColors.of(context).critical.withValues(
+                              alpha: 0.14,
+                            ),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: SizedBox(
                       width: 63,
@@ -1304,21 +1118,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              isUp ? Icons.check_circle : Icons.cancel,
-                              size: 11,
-                              color: isUp
-                                  ? Colors.green.shade800
-                                  : Colors.red.shade800,
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isUp
+                                    ? LuciTelemetryColors.of(context).healthy
+                                    : LuciTelemetryColors.of(context).critical,
+                              ),
                             ),
-                            const SizedBox(width: 1),
+                            const SizedBox(width: 4),
                             Text(
                               isUp ? context.l10n.up : context.l10n.down,
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 color: isUp
-                                    ? Colors.green.shade900
-                                    : Colors.red.shade900,
+                                    ? LuciTelemetryColors.of(context).healthy
+                                    : LuciTelemetryColors.of(context).critical,
                                 fontSize: 10,
                               ),
                             ),
@@ -1738,6 +1555,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
+  Widget _buildQuickPagesStrip() {
+    final pages = ref.watch(customLuciPagesProvider);
+    return BentoQuickPagesStrip(
+      pages: pages,
+      onOpenPage: (page) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => LuciWebViewScreen(page: page),
+          ),
+        );
+      },
+      onManage: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const CustomLuciPagesScreen(),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildBody(AppState appState) {
     final failure = appState.appFailure;
     if (failure != null) {
@@ -1771,75 +1609,64 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         builder: (context, constraints) {
           final isLandscape =
               MediaQuery.of(context).orientation == Orientation.landscape;
+          final bottomPad = 24.0 + TabBarInset.of(context);
 
-          // Split layout handling to avoid Expanded widget conflicts with staggered animations
           if (isLandscape) {
             final landscapeContent = [
-              const SizedBox(height: 16),
-              _buildDeviceInfoCard(appState),
               const SizedBox(height: 12),
-              SizedBox(
-                height: 240,
-                child: _buildRealtimeThroughputCard(appState),
-              ),
-              const SizedBox(height: 12),
-              _buildSystemVitalsCard(appState),
-              const SizedBox(height: 12),
-              _buildWirelessNetworksCard(appState),
-              const SizedBox(height: 12),
-              _buildInterfaceStatusCards(appState),
-              const SizedBox(height: 12),
-              // Extra padding to ensure scroll behavior for RefreshIndicator
-              SizedBox(height: 100 + TabBarInset.of(context)),
-            ];
-
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: LuciStaggeredAnimation(
-                  staggerDelay: const Duration(milliseconds: 50),
-                  children: landscapeContent,
-                ),
-              ),
-            );
-          } else {
-            // Portrait mode: keep the complete dashboard on one screen.
-            return AdaptiveRefreshIndicator(
-              onRefresh: () => appState.fetchDashboardData(),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: constraints.maxHeight,
-                  // Clear of the iOS 26 tab bar that floats over the page.
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      0,
-                      16,
-                      TabBarInset.of(context),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 4),
-                        _buildDeviceInfoCard(appState),
-                        const SizedBox(height: 4),
-                        Expanded(child: _buildRealtimeThroughputCard(appState)),
-                        const SizedBox(height: 4),
-                        _buildSystemVitalsCard(appState),
-                        const SizedBox(height: 4),
-                        _buildWirelessNetworksCard(appState),
-                        const SizedBox(height: 4),
-                        _buildInterfaceStatusCards(appState),
-                        const SizedBox(height: 4),
-                      ],
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _buildHeroRouterCard(appState)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 272,
+                      child: _buildRealtimeThroughputCard(appState),
                     ),
                   ),
-                ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _buildQuickPagesStrip(),
+              const SizedBox(height: 14),
+              _buildWirelessNetworksCard(appState),
+              const SizedBox(height: 10),
+              _buildInterfaceStatusCards(appState),
+              SizedBox(height: bottomPad),
+            ];
+
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: LuciStaggeredAnimation(
+                staggerDelay: const Duration(milliseconds: 45),
+                children: landscapeContent,
               ),
             );
           }
+
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16, 10, 16, bottomPad),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeroRouterCard(appState),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 224,
+                  child: _buildRealtimeThroughputCard(appState),
+                ),
+                const SizedBox(height: 14),
+                _buildQuickPagesStrip(),
+                const SizedBox(height: 12),
+                _buildWirelessNetworksCard(appState),
+                const SizedBox(height: 8),
+                _buildInterfaceStatusCards(appState),
+              ],
+            ),
+          );
         },
       ),
     );

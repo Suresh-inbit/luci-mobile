@@ -14,6 +14,7 @@ import 'package:luci_mobile/screens/login_screen.dart';
 import 'package:luci_mobile/screens/main_screen.dart';
 import 'package:luci_mobile/screens/settings_screen.dart';
 import 'package:luci_mobile/screens/splash_screen.dart';
+import 'package:luci_mobile/design/luci_design_system.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 
 export 'package:luci_mobile/state/app_state_provider.dart'
@@ -50,19 +51,144 @@ Future<void> _initBackgroundMonitor() async {
 class LuCIApp extends ConsumerWidget {
   const LuCIApp({super.key});
 
-  static ThemeData _theme(Brightness brightness) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.blue,
+  static ThemeData _theme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final telemetry = isDark
+        ? LuciTelemetryColors.dark
+        : LuciTelemetryColors.light;
+
+    final seed = isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5);
+    final baseScheme = ColorScheme.fromSeed(
+      seedColor: seed,
       brightness: brightness,
-    ),
-    useMaterial3: true,
-    // Edge-to-edge display handled natively in MainActivity
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-    ),
-  );
+    );
+
+    final colorScheme = isDark
+        ? baseScheme.copyWith(
+            primary: const Color(0xFF818CF8),
+            onPrimary: const Color(0xFF0F172A),
+            primaryContainer: const Color(0xFF232F55),
+            onPrimaryContainer: const Color(0xFFE0E7FF),
+            secondary: const Color(0xFF22D3EE),
+            onSecondary: const Color(0xFF082F49),
+            tertiary: const Color(0xFF10B981),
+            surface: const Color(0xFF131B2C),
+            surfaceContainerLowest: const Color(0xFF080C14),
+            surfaceContainerLow: const Color(0xFF0F1624),
+            surfaceContainer: const Color(0xFF131B2C),
+            surfaceContainerHigh: const Color(0xFF1B253A),
+            surfaceContainerHighest: const Color(0xFF243049),
+            outlineVariant: const Color(0xFF243049),
+          )
+        : baseScheme.copyWith(
+            primary: const Color(0xFF4F46E5),
+            onPrimary: Colors.white,
+            primaryContainer: const Color(0xFFE0E7FF),
+            onPrimaryContainer: const Color(0xFF1E1B4B),
+            secondary: const Color(0xFF0891B2),
+            onSecondary: Colors.white,
+            tertiary: const Color(0xFF059669),
+            surface: const Color(0xFFFFFFFF),
+            surfaceContainerLowest: const Color(0xFFFFFFFF),
+            surfaceContainerLow: const Color(0xFFF8FAFC),
+            surfaceContainer: const Color(0xFFF1F5F9),
+            surfaceContainerHigh: const Color(0xFFE2E8F0),
+            surfaceContainerHighest: const Color(0xFFCBD5E1),
+            outlineVariant: const Color(0xFFE2E8F0),
+          );
+
+    final scaffoldBg = isDark
+        ? const Color(0xFF0B101B)
+        : const Color(0xFFF3F6FB);
+
+    return ThemeData(
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: scaffoldBg,
+      useMaterial3: true,
+      extensions: [telemetry],
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: colorScheme.onSurface,
+      ),
+      cardTheme: CardThemeData(
+        color: telemetry.cardSurface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: telemetry.cardBorder),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: isDark
+            ? const Color(0xFF0F1624)
+            : const Color(0xFFFFFFFF),
+        indicatorColor: colorScheme.primary.withValues(
+          alpha: isDark ? 0.22 : 0.14,
+        ),
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant,
+            size: 22,
+          );
+        }),
+      ),
+      dividerTheme: DividerThemeData(
+        color: telemetry.cardBorder,
+        thickness: 1,
+        space: 1,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: telemetry.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: telemetry.cardBorder),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: telemetry.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: telemetry.subtleFill,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: telemetry.cardBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: telemetry.cardBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+        ),
+      ),
+    );
+  }
 
   static final _lightTheme = _theme(Brightness.light);
   static final _darkTheme = _theme(Brightness.dark);

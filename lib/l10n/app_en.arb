@@ -904,5 +904,39 @@
   "targetPlatform": "Target platform",
   "kernelVersion": "Kernel version",
   "systemDetails": "System details",
-  "allowedIps": "Allowed IPs"
+  "allowedIps": "Allowed IPs",
+  "luciWebPages": "LuCI Web Pages",
+  "luciWebPagesSubtitle": "LED Control, CC-Auth & custom router pages",
+  "addLuciPage": "Add LuCI Page",
+  "editLuciPage": "Edit LuCI Page",
+  "pageTitleLabel": "Title",
+  "pageSubtitleLabel": "Subtitle (optional)",
+  "pagePathLabel": "LuCI Path",
+  "pagePathHint": "/cgi-bin/luci/admin/system/led-ctl",
+  "pageCategoryLabel": "Category",
+  "pageIconLabel": "Icon",
+  "categorySystem": "System",
+  "categoryServices": "Services",
+  "categoryNetwork": "Network",
+  "categoryOther": "Other",
+  "restoreDefaults": "Restore defaults",
+  "deletePageQuestion": "Remove page?",
+  "deletePageConfirm": "Remove \"{title}\" from your saved LuCI pages?",
+  "@deletePageConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openInBrowser": "Open in browser",
+  "webViewPreviewNotice": "Preview mode — connect to a live router to interact with this LuCI page directly inside the app.",
+  "webViewCookieInfo": "Authenticated session cookie",
+  "webViewLoadError": "Could not load this LuCI page",
+  "liveThroughput": "Live Throughput",
+  "systemWebTools": "System Web Tools",
+  "luciServicePages": "LuCI Service Pages",
+  "manage": "Manage",
+  "routerOnline": "Online",
+  "pageValidationRequired": "Title and path are required"
 }

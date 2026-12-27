@@ -94,7 +94,8 @@ void main() {
 
     expect(find.byType(PopupMenuButton<String>), findsOneWidget);
     expect(find.byIcon(CupertinoIcons.ellipsis), findsNothing);
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(find.text('CC-Auth'), findsOneWidget);
     expect(find.byType(AdaptiveGroupedListView), findsNothing);
 
     await tester.tap(find.byType(PopupMenuButton<String>));
