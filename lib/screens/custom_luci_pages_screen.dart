@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luci_mobile/design/luci_design_system.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/models/custom_luci_page.dart';
-import 'package:luci_mobile/screens/luci_web_view_screen.dart';
 import 'package:luci_mobile/state/custom_luci_pages_provider.dart';
 import 'package:luci_mobile/widgets/custom_luci_page_helpers.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
@@ -163,15 +162,7 @@ class CustomLuciPagesScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              onTap: () {
-                unawaited(
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => LuciWebViewScreen(page: page),
-                    ),
-                  ),
-                );
-              },
+              onTap: () => unawaited(openCustomLuciPage(context, page)),
             ),
         ],
       ),

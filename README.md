@@ -51,13 +51,13 @@ Credentials and router profiles are stored through `flutter_secure_storage`. The
 
 ## Screenshots
 
-| Dashboard (Dark) | Dashboard (Light) | LuCI Web Pages | Clients |
+| Dashboard (Dark) | Dashboard (Light) | LED Control | CC-Auth |
 | --- | --- | --- | --- |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_01.png" alt="Bento dark dashboard" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_02.png" alt="Bento light dashboard" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_03.png" alt="LuCI Web Pages manager" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_04.png" alt="Connected clients" width="200"/> |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_01.png" alt="Bento dark dashboard" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_02.png" alt="Bento light dashboard" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_03.png" alt="Native LED Control" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_04.png" alt="Native CC-Auth" width="200"/> |
 
-| Interfaces | Settings | Login |
-| --- | --- | --- |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_05.png" alt="Router interfaces" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_06.png" alt="Settings hub" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_07.png" alt="Router login" width="200"/> |
+| Clients | Interfaces | Settings | Login |
+| --- | --- | --- | --- |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_05.png" alt="Connected clients" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_06.png" alt="Router interfaces" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_07.png" alt="Settings hub" width="200"/> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flutter_08.png" alt="Router login" width="200"/> |
 
 ## Install
 

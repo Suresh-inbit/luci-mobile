@@ -171,6 +171,113 @@ class MockApiService implements IApiService {
     ];
   }
 
+  Map<String, dynamic> _mockLedState = {
+    'mode': 'auto',
+    'state': 'green',
+    'red': 0,
+    'green': 1,
+    'blue': 0,
+    'service': 'running',
+  };
+
+  Map<String, dynamic> _mockCcAuthState = {
+    'status': 'ok',
+    'ip': '10.22.56.48',
+    'duration': 'month',
+    'message': 'Approved 10.22.56.48 for 1 month',
+    'updated_at': '2026-12-27 09:41:00',
+    'enabled': true,
+    'service': 'running',
+  };
+
+  dynamic _mockCustomRpc(
+    String object,
+    String method,
+    Map<String, dynamic>? params,
+  ) {
+    if (object == 'luci.led-ctl') {
+      if (method == 'status') {
+        return [0, Map<String, dynamic>.from(_mockLedState)];
+      }
+      if (method == 'set') {
+        final action = params?['action']?.toString();
+        switch (action) {
+          case 'on':
+            _mockLedState = {
+              'mode': 'auto',
+              'state': 'green',
+              'red': 0,
+              'green': 1,
+              'blue': 0,
+              'service': 'running',
+            };
+          case 'off':
+            _mockLedState = {
+              'mode': 'off',
+              'state': 'off',
+              'red': 0,
+              'green': 0,
+              'blue': 0,
+              'service': 'inactive',
+            };
+          case 'toggle':
+            final isOff = _mockLedState['mode'] == 'off';
+            _mockLedState = isOff
+                ? {
+                    'mode': 'auto',
+                    'state': 'green',
+                    'red': 0,
+                    'green': 1,
+                    'blue': 0,
+                    'service': 'running',
+                  }
+                : {
+                    'mode': 'off',
+                    'state': 'off',
+                    'red': 0,
+                    'green': 0,
+                    'blue': 0,
+                    'service': 'inactive',
+                  };
+          default:
+            return [0, {'error': 'invalid action'}];
+        }
+        return [0, Map<String, dynamic>.from(_mockLedState)];
+      }
+    }
+    if (object == 'luci.cc-auth') {
+      final cfg = _uciOverlay['cc_auth']?['main'];
+      final enabled = cfg == null ? _mockCcAuthState['enabled'] : cfg['enabled'] == '1';
+      final duration = cfg == null ? _mockCcAuthState['duration'] : (cfg['duration'] ?? 'month');
+      if (method == 'status') {
+        _mockCcAuthState = {
+          ..._mockCcAuthState,
+          'enabled': enabled,
+          'duration': duration,
+        };
+        return [0, Map<String, dynamic>.from(_mockCcAuthState)];
+      }
+      if (method == 'run') {
+        final durationLabel = switch (duration) {
+          'hour' => '1 hour',
+          'day' => '1 day',
+          _ => '1 month',
+        };
+        _mockCcAuthState = {
+          'status': 'ok',
+          'ip': '10.22.56.48',
+          'duration': duration,
+          'message': 'Approved 10.22.56.48 for $durationLabel',
+          'updated_at': '2026-12-27 09:50:12',
+          'enabled': enabled,
+          'service': 'running',
+        };
+        return [0, Map<String, dynamic>.from(_mockCcAuthState)];
+      }
+    }
+    return null;
+  }
+
   @override
   Future<dynamic> call(
     String ipAddress,
@@ -191,6 +298,9 @@ class MockApiService implements IApiService {
       // the overlay rather than straight off the fixture.
       final overlaid = await _uciGetFromOverlay(object, method, params);
       if (overlaid != null) return overlaid;
+
+      final customRpc = _mockCustomRpc(object, method, params);
+      if (customRpc != null) return customRpc;
 
       if (object == 'file' &&
           method == 'exec' &&
@@ -252,6 +362,9 @@ class MockApiService implements IApiService {
       // the overlay rather than straight off the fixture.
       final overlaid = await _uciGetFromOverlay(object, method, params);
       if (overlaid != null) return overlaid;
+
+      final customRpc = _mockCustomRpc(object, method, params);
+      if (customRpc != null) return customRpc;
 
       if (object == 'file' &&
           method == 'exec' &&
@@ -1641,6 +1754,9 @@ class MockApiService implements IApiService {
     'uhttpd': (true, true),
     'cron': (true, false),
     'sysntpd': (true, true),
+    'wan-led': (true, true),
+    'cc-auth': (true, true),
+    'adguardhome': (true, true),
   };
 
   @override

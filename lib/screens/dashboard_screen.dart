@@ -1,17 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:luci_mobile/design/luci_design_system.dart';
 import 'package:luci_mobile/l10n/failure_text.dart';
 import 'package:luci_mobile/utils/uci_values.dart';
+import 'package:luci_mobile/models/cc_auth_models.dart';
+import 'package:luci_mobile/models/led_control_status.dart';
 import 'package:luci_mobile/models/system_details.dart';
 import 'package:luci_mobile/screens/custom_luci_pages_screen.dart';
-import 'package:luci_mobile/screens/luci_web_view_screen.dart';
 import 'package:luci_mobile/state/app_state.dart';
 import 'package:luci_mobile/state/custom_luci_pages_provider.dart';
+import 'package:luci_mobile/state/custom_router_services_provider.dart';
 import 'package:luci_mobile/main.dart';
 import 'package:luci_mobile/navigation/luci_tab.dart';
 import 'package:luci_mobile/widgets/bento_dashboard_widgets.dart';
+import 'package:luci_mobile/widgets/custom_luci_page_helpers.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 import 'package:luci_mobile/widgets/luci_animation_system.dart';
@@ -312,293 +314,104 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildRealtimeThroughputCard(AppState appState) {
+  Widget _buildDataTransferSpeedCard(AppState appState) {
     final prefs = appState.dashboardPreferences;
     final telemetry = LuciTelemetryColors.of(context);
     final scheme = Theme.of(context).colorScheme;
 
-    // Determine which throughput data to use
-    List<double> rxHistory;
-    List<double> txHistory;
     double currentRxRate;
     double currentTxRate;
     String? interfaceTag;
 
     if (!prefs.showAllThroughput && prefs.primaryThroughputInterface != null) {
       final interface = prefs.primaryThroughputInterface!;
-      rxHistory = appState.getRxHistoryForInterface(interface);
-      txHistory = appState.getTxHistoryForInterface(interface);
       currentRxRate = appState.getCurrentRxRateForInterface(interface);
       currentTxRate = appState.getCurrentTxRateForInterface(interface);
       // On a client-facing interface the router *sends* what clients download.
       if (appState.isClientFacingInterface(interface)) {
-        (rxHistory, txHistory) = (txHistory, rxHistory);
         (currentRxRate, currentTxRate) = (currentTxRate, currentRxRate);
       }
       interfaceTag = interface;
     } else {
-      rxHistory = appState.rxHistory;
-      txHistory = appState.txHistory;
       currentRxRate = appState.currentRxRate;
       currentTxRate = appState.currentTxRate;
     }
 
-    final hasValidData =
-        rxHistory.isNotEmpty ||
-        txHistory.isNotEmpty ||
-        currentRxRate > 0 ||
-        currentTxRate > 0;
     final isSwitchingRouter =
         appState.isLoading && appState.dashboardData == null;
-
     final dlColor = telemetry.download;
     final ulColor = telemetry.upload;
 
     return Container(
       decoration: LuciCardStyles.bentoDecoration(context),
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(LuciSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              LuciSpacing.md,
-              14,
-              LuciSpacing.md,
-              LuciSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Text(
-                  context.l10n.liveThroughput,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const Spacer(),
-                if (interfaceTag != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: telemetry.subtleFill,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      context.l10n.throughputForInterface(interfaceTag),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: LuciSpacing.md),
-            child: Row(
-              children: [
-                Expanded(
-                  child: BentoSpeedTile(
-                    icon: Icons.arrow_downward_rounded,
-                    color: dlColor,
-                    label: context.l10n.download,
-                    speedText: _formatSpeed(
-                      isSwitchingRouter ? 0.0 : currentRxRate,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: BentoSpeedTile(
-                    icon: Icons.arrow_upward_rounded,
-                    color: ulColor,
-                    label: context.l10n.upload,
-                    speedText: _formatSpeed(
-                      isSwitchingRouter ? 0.0 : currentTxRate,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 500),
-                transitionBuilder: (Widget child, Animation<double> animation) {
-                  return FadeTransition(opacity: animation, child: child);
-                },
-                child: hasValidData && !isSwitchingRouter
-                    ? LineChart(
-                        key: ValueKey('chart_${appState.selectedRouter?.id}'),
-                        LineChartData(
-                          gridData: FlGridData(
-                            show: true,
-                            drawVerticalLine: false,
-                            getDrawingHorizontalLine: (_) => FlLine(
-                              color: telemetry.cardBorder.withValues(
-                                alpha: 0.55,
-                              ),
-                              strokeWidth: 1,
-                              dashArray: const [4, 4],
-                            ),
-                          ),
-                          titlesData: FlTitlesData(show: false),
-                          borderData: FlBorderData(show: false),
-                          lineTouchData: LineTouchData(
-                            touchTooltipData: LineTouchTooltipData(
-                              fitInsideVertically: true,
-                              getTooltipColor: (LineBarSpot spot) =>
-                                  telemetry.cardSurface.withValues(alpha: 0.96),
-                              tooltipBorderRadius: BorderRadius.circular(10),
-                              tooltipBorder: BorderSide(
-                                color: telemetry.cardBorder,
-                              ),
-                              tooltipPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              getTooltipItems:
-                                  (List<LineBarSpot> touchedSpots) {
-                                    return touchedSpots.map((barSpot) {
-                                      final Color color =
-                                          barSpot.bar.gradient?.colors.first ??
-                                          barSpot.bar.color ??
-                                          scheme.onSurface;
-                                      return LineTooltipItem(
-                                        _formatSpeed(barSpot.y),
-                                        TextStyle(
-                                          color: color,
-                                          fontWeight: FontWeight.w800,
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                        textAlign: TextAlign.left,
-                                      );
-                                    }).toList();
-                                  },
-                            ),
-                          ),
-                          lineBarsData: [
-                            _buildLineChartBarData(rxHistory, [
-                              dlColor,
-                              dlColor.withValues(alpha: 0.72),
-                            ]),
-                            _buildLineChartBarData(txHistory, [
-                              ulColor,
-                              ulColor.withValues(alpha: 0.72),
-                            ]),
-                          ],
-                        ),
-                        duration: const Duration(milliseconds: 600),
-                        curve: Curves.easeInOut,
-                      )
-                    : Center(
-                        key: ValueKey('loading_${appState.selectedRouter?.id}'),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.trending_up_rounded,
-                              size: 36,
-                              color: scheme.onSurfaceVariant.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              isSwitchingRouter
-                                  ? context.l10n.switchingRouter
-                                  : context.l10n.collectingThroughput,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
+          Row(
+            children: [
+              Icon(
+                Icons.swap_vert_rounded,
+                size: 18,
+                color: scheme.primary,
               ),
-            ),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.dataTransferSpeed,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const Spacer(),
+              if (interfaceTag != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: telemetry.subtleFill,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    context.l10n.throughputForInterface(interfaceTag),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: BentoSpeedTile(
+                  icon: Icons.arrow_downward_rounded,
+                  color: dlColor,
+                  label: context.l10n.download,
+                  speedText: _formatSpeed(
+                    isSwitchingRouter ? 0.0 : currentRxRate,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: BentoSpeedTile(
+                  icon: Icons.arrow_upward_rounded,
+                  color: ulColor,
+                  label: context.l10n.upload,
+                  speedText: _formatSpeed(
+                    isSwitchingRouter ? 0.0 : currentTxRate,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-    );
-  }
-
-  LineChartBarData _buildLineChartBarData(
-    List<double> data,
-    List<Color> gradientColors,
-  ) {
-    // Handle single data point case - show a flat line at that value
-    if (data.length == 1) {
-      return LineChartBarData(
-        spots: [
-          FlSpot(0, data[0]),
-          FlSpot(1, data[0]), // Duplicate the point to create a flat line
-        ],
-        isCurved: false, // Don't curve a flat line
-        gradient: LinearGradient(colors: gradientColors),
-        barWidth: 3,
-        isStrokeCapRound: true,
-        dotData: FlDotData(
-          show: true,
-          getDotPainter: (spot, percent, barData, index) {
-            return FlDotCirclePainter(
-              radius: 3,
-              color: gradientColors.first,
-              strokeWidth: 0,
-            );
-          },
-        ),
-        belowBarData: BarAreaData(
-          show: true,
-          gradient: LinearGradient(
-            colors: gradientColors
-                .map((color) => color.withValues(alpha: 0.1))
-                .toList(),
-          ),
-        ),
-      );
-    }
-
-    // Don't show chart data if we don't have any data points
-    if (data.isEmpty) {
-      return LineChartBarData(
-        spots: [],
-        isCurved: true,
-        gradient: LinearGradient(colors: gradientColors),
-        barWidth: 3,
-        isStrokeCapRound: true,
-        dotData: FlDotData(show: false),
-        belowBarData: BarAreaData(show: false),
-      );
-    }
-
-    return LineChartBarData(
-      spots: data
-          .asMap()
-          .entries
-          .map((e) => FlSpot(e.key.toDouble(), e.value))
-          .toList(),
-      isCurved: true,
-      gradient: LinearGradient(colors: gradientColors),
-      barWidth: 3,
-      isStrokeCapRound: true,
-      dotData: FlDotData(show: false),
-      belowBarData: BarAreaData(
-        show: true,
-        gradient: LinearGradient(
-          colors: gradientColors
-              .map((color) => color.withValues(alpha: 0.3))
-              .toList(),
-        ),
       ),
     );
   }
@@ -1575,15 +1388,59 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Widget _buildQuickPagesStrip() {
     final pages = ref.watch(customLuciPagesProvider);
+    final telemetry = LuciTelemetryColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+
+    final liveBadges = <String, ({String label, Color dotColor})>{};
+
+    final ledStatus = ref.watch(ledControlProvider).asData?.value;
+    if (ledStatus != null) {
+      final dotColor = switch (ledStatus.state) {
+        LedColorState.green => telemetry.healthy,
+        LedColorState.blue => const Color(0xFF38BDF8),
+        LedColorState.red => telemetry.critical,
+        LedColorState.off => scheme.outlineVariant,
+        LedColorState.unknown => telemetry.warning,
+      };
+      final label = ledStatus.isStealthOff
+          ? l10n.ledStateOff
+          : switch (ledStatus.state) {
+              LedColorState.green => l10n.ledStateGreen,
+              LedColorState.blue => l10n.ledStateBlue,
+              LedColorState.red => l10n.ledStateRed,
+              LedColorState.off => l10n.ledStateOff,
+              LedColorState.unknown => l10n.ledStateUnknown,
+            };
+      liveBadges['builtin_led_ctl'] = (label: label, dotColor: dotColor);
+    }
+
+    final ccSnapshot = ref.watch(ccAuthProvider).asData?.value;
+    if (ccSnapshot != null) {
+      final cc = ccSnapshot.status;
+      final dotColor = switch (cc.status) {
+        CcAuthState.ok => telemetry.healthy,
+        CcAuthState.loginFailed => telemetry.critical,
+        CcAuthState.error => telemetry.warning,
+        _ => scheme.onSurfaceVariant,
+      };
+      final label = cc.status == CcAuthState.ok && cc.ip.isNotEmpty
+          ? cc.ip
+          : switch (cc.status) {
+              CcAuthState.ok => l10n.ccAuthStatusOk,
+              CcAuthState.loginFailed => l10n.ccAuthStatusLoginFailed,
+              CcAuthState.error => l10n.ccAuthStatusError,
+              CcAuthState.idle => l10n.ccAuthStatusIdle,
+              CcAuthState.never => l10n.ccAuthStatusNever,
+              CcAuthState.unknown => cc.rawStatus,
+            };
+      liveBadges['builtin_cc_auth'] = (label: label, dotColor: dotColor);
+    }
+
     return BentoQuickPagesStrip(
       pages: pages,
-      onOpenPage: (page) {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => LuciWebViewScreen(page: page),
-          ),
-        );
-      },
+      liveBadges: liveBadges,
+      onOpenPage: (page) => openCustomLuciPage(context, page),
       onManage: () {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -1638,15 +1495,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   Expanded(child: _buildHeroRouterCard(appState)),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: SizedBox(
-                      height: 272,
-                      child: _buildRealtimeThroughputCard(appState),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildDataTransferSpeedCard(appState),
+                        const SizedBox(height: 12),
+                        _buildQuickPagesStrip(),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              _buildQuickPagesStrip(),
               const SizedBox(height: 14),
               _buildWirelessNetworksCard(appState),
               const SizedBox(height: 10),
@@ -1672,10 +1531,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 _buildHeroRouterCard(appState),
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 224,
-                  child: _buildRealtimeThroughputCard(appState),
-                ),
+                _buildDataTransferSpeedCard(appState),
                 const SizedBox(height: 14),
                 _buildQuickPagesStrip(),
                 const SizedBox(height: 12),

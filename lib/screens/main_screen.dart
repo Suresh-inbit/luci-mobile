@@ -10,6 +10,7 @@ import 'package:luci_mobile/screens/dashboard_screen.dart';
 import 'package:luci_mobile/screens/insights_screen.dart';
 import 'package:luci_mobile/screens/network_screen.dart';
 import 'package:luci_mobile/screens/settings_screen.dart';
+import 'package:luci_mobile/widgets/bento_bottom_nav_bar.dart';
 import 'package:luci_mobile/widgets/luci_navigation_enhancements.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 
@@ -78,39 +79,36 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final l10n = context.l10n;
     return switch (tab) {
       LuciTab.dashboard => (
-        filled: Icons.dashboard,
-        outlined: Icons.dashboard_outlined,
+        filled: Icons.space_dashboard_rounded,
+        outlined: Icons.space_dashboard_outlined,
         symbol: 'square.grid.2x2',
         selectedSymbol: 'square.grid.2x2.fill',
         label: l10n.dashboard,
       ),
       LuciTab.network => (
-        filled: Icons.lan,
-        outlined: Icons.lan_outlined,
+        filled: Icons.hub_rounded,
+        outlined: Icons.hub_outlined,
         symbol: 'network',
         selectedSymbol: 'network',
         label: l10n.network,
       ),
       LuciTab.clients => (
-        filled: Icons.people,
-        outlined: Icons.people_outline,
+        filled: Icons.devices_rounded,
+        outlined: Icons.devices_outlined,
         symbol: 'person.2',
         selectedSymbol: 'person.2.fill',
         label: l10n.clients,
       ),
       LuciTab.insights => (
-        // `insights` is a chart with a sparkle on it, which now reads as
-        // "AI" rather than "logs, traffic and diagnostics". A vitals line
-        // says what this tab actually holds.
-        filled: Icons.monitor_heart,
-        outlined: Icons.monitor_heart_outlined,
+        filled: Icons.insights_rounded,
+        outlined: Icons.insights_outlined,
         symbol: 'waveform.path.ecg',
         selectedSymbol: 'waveform.path.ecg',
         label: l10n.insights,
       ),
       LuciTab.settings => (
-        filled: Icons.settings,
-        outlined: Icons.settings_outlined,
+        filled: Icons.tune_rounded,
+        outlined: Icons.tune_outlined,
         symbol: 'gearshape',
         selectedSymbol: 'gearshape.fill',
         label: l10n.settings,
@@ -178,26 +176,15 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         ],
         selectedIndex: _selected.index,
         onTap: onTap,
-        // Android keeps its Material bar: a label only on the selected tab
-        // when five do not fit, and the reboot lock drawn on each tab.
-        bottomNavigationBar: Builder(
-          builder: (context) {
-            final scheme = Theme.of(context).colorScheme;
-            return NavigationBar(
-              // Five labels overflow in German and Russian at narrow widths;
-              // showing only the selected one keeps them readable without
-              // truncating.
-              labelBehavior: MediaQuery.sizeOf(context).width < 400
-                  ? NavigationDestinationLabelBehavior.onlyShowSelected
-                  : NavigationDestinationLabelBehavior.alwaysShow,
-              selectedIndex: _selected.index,
-              onDestinationSelected: onTap,
-              destinations: [
-                for (final tab in LuciTab.values)
-                  _buildDestination(context, tab, isRebooting, scheme),
-              ],
-            );
-          },
+        // Android uses the modern floating Bento pill dock with animated
+        // active expansion, haptics, and reboot lock awareness.
+        bottomNavigationBar: BentoBottomNavBar(
+          selectedIndex: _selected.index,
+          onTap: onTap,
+          items: [
+            for (final tab in LuciTab.values)
+              _buildBentoItem(context, tab, isRebooting),
+          ],
         ),
       ),
     );
@@ -223,27 +210,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     );
   }
 
-  NavigationDestination _buildDestination(
+  BentoNavItem _buildBentoItem(
     BuildContext context,
     LuciTab tab,
     bool isRebooting,
-    ColorScheme scheme,
   ) {
     final d = _destination(tab, context);
     final locked = isRebooting && !tab.allowedDuringReboot;
-    // Grey is only correct in a light theme; the disabled tone has to come
-    // from the scheme or the bar looks broken in dark mode.
-    final lockedColor = scheme.onSurface.withValues(alpha: 0.38);
-
-    Widget wrap(IconData icon) => Opacity(
-      opacity: locked ? 0.5 : 1.0,
-      child: Icon(icon, color: locked ? lockedColor : null),
-    );
-
-    return NavigationDestination(
-      selectedIcon: wrap(d.filled),
-      icon: wrap(d.outlined),
+    return BentoNavItem(
+      icon: d.outlined,
+      selectedIcon: d.filled,
       label: d.label,
+      locked: locked,
       tooltip: locked ? context.l10n.rebootingConnectionInterrupted : d.label,
     );
   }

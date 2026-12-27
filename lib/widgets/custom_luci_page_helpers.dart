@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/models/custom_luci_page.dart';
+import 'package:luci_mobile/screens/cc_auth_screen.dart';
+import 'package:luci_mobile/screens/led_control_screen.dart';
+import 'package:luci_mobile/screens/luci_web_view_screen.dart';
 import 'package:luci_mobile/widgets/platform_ui/vocabulary.dart';
 
 /// Maps a serialized [CustomLuciPage.iconKey] to a crisp Material icon.
@@ -43,4 +46,24 @@ Color tintForCustomLuciCategory(
     CustomLuciCategory.network => scheme.secondary, // Cyan
     CustomLuciCategory.other => scheme.tertiary, // Emerald
   };
+}
+
+/// Opens a [CustomLuciPage], preferring native rpcd screens for the built-in
+/// `led-ctl` and `cc-auth` services and falling back to [LuciWebViewScreen] for
+/// all other custom LuCI paths.
+Future<void> openCustomLuciPage(BuildContext context, CustomLuciPage page) {
+  final normalized = normalizeLuciPath(page.path);
+  final Widget destination;
+  if (page.id == 'builtin_led_ctl' ||
+      normalized == '/cgi-bin/luci/admin/system/led-ctl') {
+    destination = const LedControlScreen();
+  } else if (page.id == 'builtin_cc_auth' ||
+      normalized == '/cgi-bin/luci/admin/services/cc-auth') {
+    destination = const CcAuthScreen();
+  } else {
+    destination = LuciWebViewScreen(page: page);
+  }
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => destination),
+  );
 }

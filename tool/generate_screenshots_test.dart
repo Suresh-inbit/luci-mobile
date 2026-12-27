@@ -11,12 +11,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luci_mobile/l10n/app_localizations.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/main.dart';
+import 'package:luci_mobile/models/cc_auth_models.dart';
 import 'package:luci_mobile/models/client.dart';
 import 'package:luci_mobile/models/glinet_data.dart';
+import 'package:luci_mobile/models/led_control_status.dart';
 import 'package:luci_mobile/models/router.dart' as model;
 import 'package:luci_mobile/navigation/luci_tab.dart';
-import 'package:luci_mobile/screens/custom_luci_pages_screen.dart';
+import 'package:luci_mobile/screens/cc_auth_screen.dart';
 import 'package:luci_mobile/screens/interfaces_screen.dart';
+import 'package:luci_mobile/screens/led_control_screen.dart';
 import 'package:luci_mobile/screens/login_screen.dart';
 import 'package:luci_mobile/screens/main_screen.dart';
 import 'package:luci_mobile/services/mock_api_service.dart';
@@ -24,6 +27,7 @@ import 'package:luci_mobile/services/mock_auth_service.dart';
 import 'package:luci_mobile/state/app_state.dart';
 import 'package:luci_mobile/state/app_state_provider.dart';
 import 'package:luci_mobile/state/custom_luci_pages_provider.dart';
+import 'package:luci_mobile/state/custom_router_services_provider.dart';
 import 'package:luci_mobile/state/router_session.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -145,41 +149,42 @@ final List<Client> _mockClients = [
     routerId: 'home',
     routerLabel: 'OpenWrt-Home',
   ),
-  Client(
-    ipAddress: '192.168.1.107',
-    macAddress: 'AA:BB:CC:98:76:54',
-    hostname: 'HP-LaserJet-Pro',
-    vendor: 'HP Inc.',
-    connectionType: ConnectionType.wired,
-    isOnline: true,
-    activeTime: 86400,
-    routerId: 'home',
-    routerLabel: 'OpenWrt-Home',
-  ),
-  Client(
-    ipAddress: '192.168.1.112',
-    macAddress: 'BB:CC:DD:DD:EE:FF',
-    hostname: 'Philips-Hue-Bridge',
-    vendor: 'Signify',
-    connectionType: ConnectionType.wired,
-    isOnline: true,
-    activeTime: 518400,
-    routerId: 'home',
-    routerLabel: 'OpenWrt-Home',
-  ),
-  Client(
-    ipAddress: '192.168.1.118',
-    macAddress: 'CC:DD:EE:77:88:99',
-    hostname: 'Sonos-Era-100',
-    vendor: 'Sonos',
-    connectionType: ConnectionType.wireless,
-    wifiBand: '2G',
-    isOnline: true,
-    activeTime: 64800,
-    routerId: 'home',
-    routerLabel: 'OpenWrt-Home',
-  ),
 ];
+
+class _InstantLedNotifier extends LedControlNotifier {
+  @override
+  Future<LedControlStatus?> build() async => const LedControlStatus(
+    mode: LedMode.auto,
+    state: LedColorState.green,
+    red: false,
+    green: true,
+    blue: false,
+    service: 'running',
+  );
+}
+
+class _InstantCcAuthNotifier extends CcAuthNotifier {
+  @override
+  Future<CcAuthSnapshot?> build() async => const CcAuthSnapshot(
+    status: CcAuthStatus(
+      status: CcAuthState.ok,
+      rawStatus: 'ok',
+      ip: '10.22.56.48',
+      duration: CcAuthDuration.month,
+      message: 'Approved 10.22.56.48 for 1 month',
+      updatedAt: '2026-12-27 09:41:00',
+      enabled: true,
+      service: 'running',
+    ),
+    config: CcAuthConfig(
+      enabled: true,
+      username: 'cs23m001',
+      password: 'password',
+      duration: CcAuthDuration.month,
+      intervalSeconds: 82800,
+    ),
+  );
+}
 
 class _ScreenshotAppState extends AppState {
   _ScreenshotAppState({required this.mockDashboard})
@@ -213,20 +218,6 @@ class _ScreenshotAppState extends AppState {
 
   @override
   Map<String, dynamic>? get dashboardData => mockDashboard;
-
-  @override
-  List<double> get rxHistory => const [
-    380000, 620000, 490000, 1180000, 860000, 1640000, 1420000, 910000,
-    1320000, 2100000, 1850000, 1120000, 1480000, 2450000, 2240000, 1690000,
-    1940000, 2780000, 2360000, 1790000, 2050000, 2590000, 2180000, 2420000,
-  ];
-
-  @override
-  List<double> get txHistory => const [
-    120000, 190000, 165000, 340000, 260000, 420000, 390000, 240000,
-    310000, 520000, 440000, 290000, 380000, 610000, 540000, 410000,
-    470000, 680000, 580000, 430000, 490000, 620000, 510000, 560000,
-  ];
 
   @override
   double get currentRxRate => 2420000; // ~19.36 Mbps
@@ -293,6 +284,8 @@ Future<void> _capture(
         appStateProvider.overrideWith((ref) => state),
         sessionProvider.overrideWithValue(session),
         customLuciPagesStoreProvider.overrideWithValue(_mockPagesStore()),
+        ledControlProvider.overrideWith(_InstantLedNotifier.new),
+        ccAuthProvider.overrideWith(_InstantCcAuthNotifier.new),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -309,7 +302,6 @@ Future<void> _capture(
       ),
     ),
   );
-  // Let animations (radial gauges, charts, futures) settle completely.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 900));
   if (settle) {
@@ -382,7 +374,7 @@ void main() {
       },
       'sysInfo': {
         'uptime': 378420, // 4d 9h 7m
-        'load': [18350, 15728, 13107], // ~28% single-core / 7% 4-core
+        'load': [18350, 15728, 13107],
         'memory': {
           'total': 1073741824, // 1024 MB
           'free': 524288000,
@@ -423,52 +415,62 @@ void main() {
     );
   });
 
-  testWidgets('flutter_03: LuCI Web Pages Manager', (tester) async {
+  testWidgets('flutter_03: Native LED Control', (tester) async {
     await _capture(
       tester,
-      child: const CustomLuciPagesScreen(),
+      child: const LedControlScreen(),
       theme: LuCIApp.darkTheme,
       filename: 'flutter_03.png',
       state: _ScreenshotAppState(mockDashboard: dashboard),
     );
   });
 
-  testWidgets('flutter_04: Connected Clients', (tester) async {
+  testWidgets('flutter_04: Native CC-Auth', (tester) async {
     await _capture(
       tester,
-      child: const MainScreen(initialTab: LuciTab.clients),
+      child: const CcAuthScreen(),
       theme: LuCIApp.darkTheme,
       filename: 'flutter_04.png',
       state: _ScreenshotAppState(mockDashboard: dashboard),
     );
   });
 
-  testWidgets('flutter_05: Interfaces', (tester) async {
+  testWidgets('flutter_05: Connected Clients', (tester) async {
     await _capture(
       tester,
-      child: const InterfacesScreen(),
+      child: const MainScreen(initialTab: LuciTab.clients),
       theme: LuCIApp.darkTheme,
       filename: 'flutter_05.png',
       state: _ScreenshotAppState(mockDashboard: dashboard),
     );
   });
 
-  testWidgets('flutter_06: Settings Hub', (tester) async {
+  testWidgets('flutter_06: Interfaces', (tester) async {
     await _capture(
       tester,
-      child: const MainScreen(initialTab: LuciTab.settings),
+      child: const InterfacesScreen(),
       theme: LuCIApp.darkTheme,
       filename: 'flutter_06.png',
       state: _ScreenshotAppState(mockDashboard: dashboard),
     );
   });
 
-  testWidgets('flutter_07: Login Screen', (tester) async {
+  testWidgets('flutter_07: Settings Hub', (tester) async {
+    await _capture(
+      tester,
+      child: const MainScreen(initialTab: LuciTab.settings),
+      theme: LuCIApp.darkTheme,
+      filename: 'flutter_07.png',
+      state: _ScreenshotAppState(mockDashboard: dashboard),
+    );
+  });
+
+  testWidgets('flutter_08: Login Screen', (tester) async {
     await _capture(
       tester,
       child: const LoginScreen(),
       theme: LuCIApp.darkTheme,
-      filename: 'flutter_07.png',
+      filename: 'flutter_08.png',
       state: _ScreenshotAppState(mockDashboard: dashboard),
       settle: false,
     );
